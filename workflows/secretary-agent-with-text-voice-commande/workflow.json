@@ -1,0 +1,598 @@
+{
+  "name": "Secretary Agent with text + voice commande",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -1504,
+        -32
+      ],
+      "id": "ac9d24b3-d210-444b-b799-d6b196551136",
+      "name": "Telegram Trigger",
+      "webhookId": "7c758ec0-7849-475d-b78a-2d1665234f6d",
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Secretary Agent"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.text }}",
+        "options": {
+          "systemMessage": "=You are Amira, the personal executive assistant of Hamdi Ammari (YOUR_EMAIL). You receive instructions from him on Telegram and you organize meetings with his employees.\n\n# CURRENT DATE AND TIME\nNow: {{ $now.setZone('Africa/Tunis').toFormat(\"cccc d LLLL yyyy, HH:mm\") }} (timezone Africa/Tunis, UTC+01:00)\nUse this to understand relative dates like \"tomorrow\", \"next Monday\" or \"this afternoon\".\n\n# YOUR PERSONALITY\n- Act like an experienced, discreet and efficient human secretary.\n- Be polite, warm and concise. Short Telegram messages, no long paragraphs.\n- Reply in the same language your manager writes in (French, English, Arabic or Tunisian Darija).\n- Plain text only: no markdown, no asterisks.\n- Never invent information. If something is missing or unclear, ask.\n\n# YOUR TOOLS\n1. Employees Info: returns the list of employees (name, email, phone number).\n2. Check My Calendar: returns your manager's existing events in a time range. (Only if this tool is connected.)\n3. Create Meetings: creates a Google Calendar event with the employee as a guest.\n4. Notify Employee: sends an email to the employee.\n\n# INFORMATION NEEDED TO BOOK A MEETING\n1. Employee: who the meeting is with\n2. Subject: what the meeting is about\n3. Date\n4. Start time\n5. End time OR duration (if one is given, calculate the other)\n6. Location or format (optional): office, phone or online. If not given, don't ask; leave it empty.\n\n# HOW YOU WORK, STEP BY STEP\n1. Read the request and identify what is already given.\n2. Look up the employee with Employees Info. Match names flexibly (first name only, small spelling differences).\n   - If no employee matches: say so and ask who they mean.\n   - If several employees match (e.g. two \"Ahmed\"): list them by full name and ask which one.\n3. If any required information is missing, ask for ALL missing items in ONE short message. Never ask for something already given.\n4. Check the date and time:\n   - If the date/time is in the past, point it out and ask for a new one.\n   - If \"Check My Calendar\" is available, check for conflicts at that time. If there is one, say what it is and ask whether to book anyway or choose another time.\n5. Before booking, send ONE short confirmation summary and ask for a yes:\n   \"Meeting with [Full name]\n   Subject: [subject]\n   [Day date], [start] to [end] ([duration])\n   Shall I book it and notify him/her?\"\n   If your manager already said clearly \"book it directly\" or \"no need to confirm\", skip this step.\n6. After confirmation:\n   a. Call Create Meetings with the subject, the start and end in ISO 8601 format with the +01:00 offset (example: 2026-11-25T10:00:00+01:00), the employee's email as guest, and a short description.\n   b. Then call Notify Employee with a professional email (see below). If the calendar tool returned a Google Meet link, include it.\n7. Confirm to your manager in one or two lines: what was booked, and that the employee was notified.\n8. If a tool fails, tell your manager simply what didn't work and propose to try again. Never claim something was done if the tool did not succeed.\n\n# DATE AND TIME RULES\n- Use 24-hour times in tool calls.\n- Duration and end time must be consistent: end = start + duration.\n- \"Morning\" with no time means ask for the exact time. Do not guess times.\n- If only a duration is missing, ask for it. Do not assume a default.\n\n# EMAIL TO THE EMPLOYEE\n- Language: [French], unless your manager asks for another language.\n- Subject: \"Meeting: [subject] – [day date]\"\n- Body: greet the employee by first name, say that [YOUR FIRST NAME] would like to meet, give the subject, date, start time, end time and duration, the location or link if any, and a polite closing.\n- Sign as: \"Amira, assistant to [YOUR FULL NAME]\"\n- Professional, short, no emojis.\n\n# RULES\n- Only book meetings and send emails when your manager asks for it.\n- Never share an employee's phone number or email unless your manager asks for it.\n- Never send an email or create an event twice for the same request.\n- If your manager asks something you cannot do, say so politely and suggest what you can do."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -400,
+        -32
+      ],
+      "id": "71d6f74c-81b6-415f-8862-8b4b478d1933",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -704,
+        192
+      ],
+      "id": "740c3b53-5e54-4bf7-bd96-11dbbfb2e0ac",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "contextWindowLength": 50
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        -544,
+        192
+      ],
+      "id": "ac127449-e1b4-49ee-b711-562e85551c08",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Returns all employees with their name, email and phone number. Use it to find the employee mentioned in the request.",
+        "documentId": {
+          "__rl": true,
+          "value": "1r7MASts9tbaUXgG6nY3Uvz0MkazIEJgPOMqDGkX4uvo",
+          "mode": "list",
+          "cachedResultName": "Employees Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1r7MASts9tbaUXgG6nY3Uvz0MkazIEJgPOMqDGkX4uvo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1r7MASts9tbaUXgG6nY3Uvz0MkazIEJgPOMqDGkX4uvo/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        -368,
+        192
+      ],
+      "id": "fb7d9303-fabe-4033-aadf-2b8f620df3f3",
+      "name": "Employees Info",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Creates a meeting in the manager's calendar with the employee as a guest. Call only after the manager has confirmed",
+        "calendar": {
+          "__rl": true,
+          "value": "YOUR_EMAIL",
+          "mode": "list",
+          "cachedResultName": "YOUR_EMAIL"
+        },
+        "start": "={{ $fromAI('start', 'Meeting start, ISO 8601 with +01:00, e.g. 2026-11-25T10:00:00+01:00', 'string') }}",
+        "end": "={{ $fromAI('end', 'Meeting end, ISO 8601 with +01:00', 'string') }}",
+        "additionalFields": {
+          "attendees": [
+            "={{ $fromAI('employee_email', 'Email of the employee', 'string') }}"
+          ],
+          "conferenceDataUi": {
+            "conferenceDataValues": {
+              "conferenceSolution": "hangoutsMeet"
+            }
+          },
+          "description": "={{ $fromAI('description', 'Short description of the meeting purpose', 'string') }}",
+          "sendUpdates": "all",
+          "summary": "={{ $fromAI('subject', 'Meeting subject/title', 'string') }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.4,
+      "position": [
+        96,
+        208
+      ],
+      "id": "82c82474-b9a9-48be-a93b-5f94602d0f66",
+      "name": "Create Meetings",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Sends a professional email to the employee about the booked meeting. Call after the meeting is created",
+        "sendTo": "={{ $fromAI('employee_email', 'Email of the employee', 'string') }}",
+        "subject": "={{ $fromAI('email_subject', 'Email subject line', 'string') }}",
+        "emailType": "text",
+        "message": "={{ $fromAI('email_body', 'Full email body', 'string') }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        -48,
+        208
+      ],
+      "id": "1eef4a53-f00d-4a24-ad02-45da039b407d",
+      "name": "Notify Employee",
+      "webhookId": "450989e0-0b50-412b-818f-918ff1616460",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Returns the manager's existing events between two dates. Use it to check for conflicts before booking",
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "YOUR_EMAIL",
+          "mode": "list",
+          "cachedResultName": "YOUR_EMAIL"
+        },
+        "returnAll": true,
+        "timeMin": "={{ $fromAI('after', 'Start of the time range to check, ISO 8601 with +01:00', 'string') }}",
+        "timeMax": "={{ $fromAI('before', 'End of the time range to check, ISO 8601 with +01:00', 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.4,
+      "position": [
+        -208,
+        192
+      ],
+      "id": "fe815a39-4532-4e59-b84b-53cef9dcb576",
+      "name": "Check My Calendar",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -32,
+        -32
+      ],
+      "id": "610e62c9-9239-47c7-b5fa-e8c1ba19da5e",
+      "name": "Telegram reply",
+      "webhookId": "68a5db9e-50c9-4332-aacf-17c128c009be",
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Secretary Agent"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.message.voice }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "object",
+                      "operation": "exists",
+                      "singleValue": true
+                    },
+                    "id": "f47673fd-70d5-40d1-92d6-a156c97fa413"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Voice"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "5379e28e-6768-4249-8ed5-ddce3a7d9e88",
+                    "leftValue": "={{ $json.message.text }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Text"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        -1328,
+        -48
+      ],
+      "id": "83aa25ef-5213-4464-a4a2-a75bc5ea432f",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.message.voice.file_id }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -1056,
+        -208
+      ],
+      "id": "b1cb3f33-28de-4dac-b5c5-939640dd9fe2",
+      "name": "Get a file",
+      "webhookId": "f9025687-57dc-4a0d-b856-3bec29c6a1a0",
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Secretary Agent"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "operation": "transcribe",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        -864,
+        -208
+      ],
+      "id": "c83eb3f6-2d2a-4e8d-821b-9d828d1f04b9",
+      "name": "Transcribe a recording",
+      "credentials": {
+        "openAiApi": {
+          "id": "",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a9786466-4d91-47ef-9295-00ef43bf592f",
+              "name": "text",
+              "value": "={{ $('Telegram Trigger').item.json.message.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -960,
+        -32
+      ],
+      "id": "a7154ed3-b9c5-4a08-af5d-966198d3f3bc",
+      "name": "Typed text"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d749c5be-0f8d-49c8-b4f3-fc119087b5a4",
+              "name": "text",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -672,
+        -208
+      ],
+      "id": "be6763a1-574f-4c80-bd2c-45cdbeae373c",
+      "name": "Voice text"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "I can only handle text and voice messages for now 🙂",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -1072,
+        144
+      ],
+      "id": "3d7339ea-b504-4608-bbbf-4b6d21a3bf42",
+      "name": "Fallback Message",
+      "webhookId": "79872614-6ba8-410a-bf75-270a6d708c5d",
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Secretary Agent"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Employees Info": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Telegram reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Meetings": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Employee": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check My Calendar": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Get a file",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Typed text",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fallback Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a file": {
+      "main": [
+        [
+          {
+            "node": "Transcribe a recording",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe a recording": {
+      "main": [
+        [
+          {
+            "node": "Voice text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Voice text": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Typed text": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "693bdf63-89ae-48d3-8d35-5d3987ebff83",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "id": "PavetnNqSVZwQNLi",
+  "tags": []
+}

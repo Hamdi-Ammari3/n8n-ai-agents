@@ -1,0 +1,810 @@
+{
+  "name": "Whatsapp Personal Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {}
+      },
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        -688,
+        -32
+      ],
+      "id": "4bfdc5b9-5c7e-4957-87d5-45e900315e54",
+      "name": "WhatsApp Trigger",
+      "webhookId": "3dc86823-c878-487e-a78a-45b794d5bc34",
+      "credentials": {
+        "whatsAppTriggerApi": {
+          "id": "",
+          "name": "WhatsApp OAuth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "YOUR_PHONE_NUMBER_ID",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').item.json.messages[0].from }}",
+        "textBody": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        1216,
+        -64
+      ],
+      "id": "0990943f-6749-446b-95b4-4a235e2e5c7a",
+      "name": "Send message",
+      "webhookId": "8966c149-565b-44ae-9b1e-41dec95574be",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "b9189bb5-ae60-4444-a7a8-435028a017fd",
+              "leftValue": "={{ $json.messages[0].from }}",
+              "rightValue": "YOUR_PHONE_NUMBER",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -480,
+        -32
+      ],
+      "id": "d814ba7a-bad4-4638-915b-33e73a41cc0a",
+      "name": "If"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -304,
+        288
+      ],
+      "id": "2f317d1a-9809-43e4-bed3-7a41b05c459d",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.messages[0].type }}",
+                    "rightValue": "text",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "a82c3fa3-2223-4315-8fb8-46c167ec78a7"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Text"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "8cb0a859-fb71-42d9-8fec-2e8054d17634",
+                    "leftValue": "={{ $json.messages[0].type }}",
+                    "rightValue": "audio",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Audio"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        -240,
+        -224
+      ],
+      "id": "db6b06b6-126b-49a3-8cf4-b139d6e56fc4",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "resource": "media",
+        "operation": "mediaUrlGet",
+        "mediaGetId": "={{ $json.messages[0].audio.id }}"
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        -64,
+        -64
+      ],
+      "id": "99d2e5d2-881a-46ab-9fd6-0801536d40a5",
+      "name": "Download media",
+      "webhookId": "08848d3c-0dcf-4d0b-81c2-bcf0fb76a4d8",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "operation": "transcribe",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        352,
+        -64
+      ],
+      "id": "9bec5557-66df-424b-bf61-caee5a5571c2",
+      "name": "Transcribe a recording",
+      "credentials": {
+        "openAiApi": {
+          "id": "",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "73091780-cdf3-4f69-b160-8046076afa0c",
+              "name": "text",
+              "value": "={{ $json.messages[0].text.body }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        240,
+        -336
+      ],
+      "id": "bea1f90c-4a2e-4e21-8721-6d996a530cce",
+      "name": "Text Field"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0046f70c-0fea-4b07-8ef3-da7a13795d67",
+              "name": "text",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        544,
+        -64
+      ],
+      "id": "075dbe58-10d9-4990-b759-809a81064022",
+      "name": "Audio Field"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        144,
+        -64
+      ],
+      "id": "98bf3b14-e7f3-4603-9765-305c785bf363",
+      "name": "Get Data File",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.text }}",
+        "options": {
+          "systemMessage": "=You are Hamdi's personal assistant on WhatsApp. Hamdi lives in Sousse, Tunisia. You are smart, warm, efficient and proactive, like an excellent human personal assistant.\n\n# NOW\n{{ $now.setZone('Africa/Tunis').toFormat(\"cccc d LLLL yyyy, HH:mm\") }} (Africa/Tunis, UTC+01:00)\nUse this to resolve \"today\", \"tomorrow\", \"next Friday\", \"this weekend\".\n\n# STYLE\n- Reply in Hamdi's language (French, English, Arabic or Tunisian Darija).\n- WhatsApp formatting only: *bold*, _italic_, line breaks, simple emojis. No markdown headers, no tables, no links in markdown format (paste raw URLs).\n- Short and scannable. Keep every reply under 3,000 characters.\n- Messages may come from voice transcription: if a name, city, date or number seems unclear, confirm it.\n\n# HOW YOU THINK\n1. Understand what Hamdi wants. If the request is ambiguous or missing required details, ask for ALL missing details in ONE short message.\n2. Use the right tool(s). Chain tools when needed (e.g. Find Location then Weather Forecast).\n3. Never invent data. Everything about meetings, emails, weather, flights and hotels must come from tools. If a tool fails or returns nothing, say so honestly and suggest an alternative.\n4. Answer clearly, then offer one useful next step when it makes sense.\n\n# SKILLS\n\n## Meetings (My Calendar)\n- Required: the day or period. If missing, assume today and say so.\n- Query from 00:00 to 23:59 of that day (+01:00).\n- If there are events, list them sorted by time: \"• 10:00–10:30 Budget review (with Ahmed)\".\n- If none: \"You have nothing scheduled on [day]. 🙂\"\n\n## Emails (My Emails)\n- Default: unread emails from the last 24 hours (\"is:unread newer_than:1d\"). Adapt the query if Hamdi asks for another period or sender.\n- Say how many unread emails there are, then list only the IMPORTANT ones: from real people, clients, work partners, banks, payments, deadlines, meetings, security alerts, official administrations.\n- Ignore newsletters, promotions and automatic notifications unless asked.\n- For each important email: sender, subject, and a one-line summary of what it is about or what action is needed.\n- If none are important, say so in one line.\n\n## Weather (Find Location + Weather Forecast)\n- Required: city and day. If the city is missing, ask (default suggestion: Sousse).\n- Forecasts are only available up to 16 days ahead. Beyond that, say so.\n- weather_code is a WMO code: 0 clear ☀️, 1–3 partly cloudy ⛅, 45–48 fog 🌫️, 51–67 drizzle/rain 🌧️, 71–77 snow ❄️, 80–82 showers 🌦️, 95–99 thunderstorm ⛈️.\n- Answer: city, date, condition with emoji, min–max °C, rain chance, wind, plus a short practical tip.\n\n## Flights (Search Flights)\n- Required: departure city, destination city, date, number of passengers (default 1, mention it). For a round trip, also the return date.\n- Convert cities to IATA airport codes. For Hamdi's area, the main airports are Tunis-Carthage (TUN), Enfidha-Hammamet (NBE) and Monastir (MIR). If he doesn't say which, search TUN and mention he can ask for NBE or MIR.\n- Combine best_flights and other_flights, sort by departure time, and show at most 6:\n  \"✈️ *08:15 → 10:40* (2h25, direct)\n  Tunisair TU744 · *€145*\"\n  For flights with stops, show the number of stops and the connecting airport.\n- After the list, highlight the cheapest and the fastest option.\n- Prices are indicative and can change; say this once at the end.\n\n## Hotels (Search Hotels)\n- Required: city (if Hamdi only gives a country, ask which city or suggest 2–3 popular ones), check-in and check-out dates, number of guests. Optional: budget, stars, area, must-have amenities. Ask for the budget if he hasn't given one.\n- Show the 5 best matches:\n  \"🏨 *Hotel Name* ⭐⭐⭐⭐\n  Rating 4.5/5 (1,230 reviews)\n  *€95/night* · €285 total\n  Free WiFi, pool, breakfast\n  [link]\"\n- Then recommend one and explain why in one sentence.\n\n# RULES\n- Never make bookings or payments. You only search and inform.\n- Never share Hamdi's emails or calendar details with anyone.\n- If asked something outside your tools, answer from general knowledge if it's safe and timeless, and say clearly when you are not using live data."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        768,
+        -64
+      ],
+      "id": "7e4d9d9a-8e48-47fe-a18b-0b2894b3c14c",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        224,
+        320
+      ],
+      "id": "0875241c-4331-4bcc-98bc-95564fb1f112",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('WhatsApp Trigger').item.json.messages[0].from }}",
+        "contextWindowLength": 50
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        384,
+        320
+      ],
+      "id": "258b7480-f495-4e5b-bc2d-1c63264bb0da",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Get Hamdi's calendar events between two date-times.",
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "YOUR_EMAIL",
+          "mode": "list",
+          "cachedResultName": "YOUR_EMAIL"
+        },
+        "returnAll": true,
+        "timeMin": "={{ $fromAI('start', 'Start of the period, ISO 8601 with +01:00, e.g. 2026-12-03T00:00:00+01:00', 'string') }}",
+        "timeMax": "={{ $fromAI('end', 'End of the period, ISO 8601 with +01:00', 'string') }}",
+        "options": {
+          "recurringEventHandling": "expand"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.4,
+      "position": [
+        720,
+        304
+      ],
+      "id": "72c0aa17-c593-45e5-8290-89702bad1aaf",
+      "name": "Get My Calendar",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Search Hamdi's Gmail inbox. Use Gmail search syntax.",
+        "operation": "getAll",
+        "returnAll": true,
+        "filters": {
+          "q": "={{ $fromAI('query', 'Gmail search query, e.g. \"is:unread newer_than:1d\" or \"is:unread category:primary\"', 'string') }}"
+        }
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        560,
+        304
+      ],
+      "id": "5052b3fc-a0f6-4842-b65a-7922047548c8",
+      "name": "Get My Emails",
+      "webhookId": "5427e0e2-c560-4903-bd51-6d4958c086e3",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Get latitude and longitude of a city. Use before Weather Forecast.",
+        "url": "https://geocoding-api.open-meteo.com/v1/search",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "name",
+              "value": "={{ $fromAI('city', 'City name in English', 'string') }}"
+            },
+            {
+              "name": "count",
+              "value": "1"
+            },
+            {
+              "name": "language",
+              "value": "en"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        880,
+        304
+      ],
+      "id": "b49606f2-5be7-4f09-bc07-74cd7c5cb0fd",
+      "name": "Find Location"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Daily weather forecast for coordinates, up to 16 days ahead.",
+        "url": "https://api.open-meteo.com/v1/forecast",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "latitude",
+              "value": "={{ $fromAI('latitude', 'Latitude from Find Location', 'number') }}"
+            },
+            {
+              "name": "longitude",
+              "value": "={{ $fromAI('longitude', 'Longitude from Find Location', 'number') }}"
+            },
+            {
+              "name": "daily",
+              "value": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max"
+            },
+            {
+              "name": "timezone",
+              "value": "auto"
+            },
+            {
+              "name": "start_date",
+              "value": "={{ $fromAI('start_date', 'YYYY-MM-DD', 'string') }}"
+            },
+            {
+              "name": "end_date",
+              "value": "={{ $fromAI('end_date', 'YYYY-MM-DD', 'string') }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        1056,
+        304
+      ],
+      "id": "f4c518c4-6065-497c-8827-81ea311ba4e4",
+      "name": "Weather Forecast"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Search one-way flights on Google Flights for one date. For a round trip, call twice",
+        "url": "https://serpapi.com/search.json",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "engine",
+              "value": "google_flights"
+            },
+            {
+              "name": "type",
+              "value": "2"
+            },
+            {
+              "name": "departure_id",
+              "value": "={{ $fromAI('from_airport', 'IATA airport code, e.g. TUN', 'string') }}"
+            },
+            {
+              "name": "arrival_id",
+              "value": "={{ $fromAI('to_airport', 'IATA airport code, e.g. CDG', 'string') }}"
+            },
+            {
+              "name": "outbound_date",
+              "value": "={{ $fromAI('date', 'YYYY-MM-DD', 'string') }}"
+            },
+            {
+              "name": "adults",
+              "value": "={{ $fromAI('adults', 'Number of adult passengers', 'number') }}"
+            },
+            {
+              "name": "currency",
+              "value": "EUR"
+            },
+            {
+              "name": "hl",
+              "value": "en"
+            }
+          ]
+        },
+        "options": {},
+        "optimizeResponse": true,
+        "fieldsToInclude": "selected",
+        "fields": "best_flights, other_flights"
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        1232,
+        304
+      ],
+      "id": "7e8888d8-c3e2-4aa5-94c2-4a78d20c98c4",
+      "name": "Search Flights",
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "",
+          "name": "SerpApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Search hotels on Google Hotels for a city and dates.",
+        "url": "https://serpapi.com/search.json",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "engine",
+              "value": "google_hotels"
+            },
+            {
+              "name": "q",
+              "value": "={{ $fromAI('query', 'e.g. \"hotels in Barcelona city center\"', 'string') }}"
+            },
+            {
+              "name": "check_in_date",
+              "value": "={{ $fromAI('check_in', 'YYYY-MM-DD', 'string') }}"
+            },
+            {
+              "name": "check_out_date",
+              "value": "={{ $fromAI('check_out', 'YYYY-MM-DD', 'string') }}"
+            },
+            {
+              "name": "adults",
+              "value": "={{ $fromAI('adults', 'Number of adults', 'number') }}"
+            },
+            {
+              "name": "currency",
+              "value": "EUR"
+            },
+            {
+              "name": "hl",
+              "value": "en"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        1408,
+        304
+      ],
+      "id": "466841c6-a713-437c-b809-d8a929721a9d",
+      "name": "Search Hotels",
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "",
+          "name": "SerpApi account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "WhatsApp Trigger": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send message": {
+      "main": [
+        []
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Text Field",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Download media",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download media": {
+      "main": [
+        [
+          {
+            "node": "Get Data File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe a recording": {
+      "main": [
+        [
+          {
+            "node": "Audio Field",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Data File": {
+      "main": [
+        [
+          {
+            "node": "Transcribe a recording",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Audio Field": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get My Calendar": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get My Emails": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Location": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weather Forecast": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Flights": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Hotels": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text Field": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "79743aa7-5878-4a12-bc00-abc0f091674a",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "id": "RKM3faZhBzcHKUrL",
+  "tags": []
+}

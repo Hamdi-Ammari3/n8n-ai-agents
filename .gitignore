@@ -1,0 +1,12 @@
+# Raw n8n exports – may contain personal data
+exports-raw/
+
+scripts/
+
+# Secrets and local files
+.env
+*.env
+*.sqlite
+.n8n/
+node_modules/
+__pycache__/
